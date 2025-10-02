@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Color Converter</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+        .input-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            font-size: 16px;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        input:focus {
+            outline: none;
+            border-color: #4CAF50;
+        }
+        .color-preview {
+            width: 100%;
+            height: 100px;
+            margin-top: 20px;
+            border-radius: 4px;
+            border: 2px solid #ddd;
+        }
+        .hint {
+            font-size: 12px;
+            color: #888;
+            margin-top: 3px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Color Converter</h1>
+
+        <div class="input-group">
+            <label for="rgb">RGB</label>
+            <input type="text" id="rgb" placeholder="255, 0, 0">
+            <div class="hint">Format: R, G, B (0-255)</div>
+        </div>
+
+        <div class="input-group">
+            <label for="hex">HEX</label>
+            <input type="text" id="hex" placeholder="#FF0000">
+            <div class="hint">Format: #RRGGBB</div>
+        </div>
+
+        <div class="input-group">
+            <label for="bgr">BGR (Visual Basic)</label>
+            <input type="text" id="bgr" placeholder="&HFF&">
+            <div class="hint">Format: &HBBGGRR& (leading zeros omitted)</div>
+        </div>
+
+        <div class="color-preview" id="preview"></div>
+    </div>
+
+    <script>
+        const rgbInput = document.getElementById('rgb');
+        const hexInput = document.getElementById('hex');
+        const bgrInput = document.getElementById('bgr');
+        const preview = document.getElementById('preview');
+
+        // RGB to HEX
+        function rgbToHex(r, g, b) {
+            return '#' + [r, g, b].map(x => {
+                const hex = x.toString(16).toUpperCase();
+                return hex.length === 1 ? '0' + hex : hex;
+            }).join('');
+        }
+
+        // HEX to RGB
+        function hexToRgb(hex) {
+            hex = hex.replace('#', '');
+            if (hex.length === 3) {
+                hex = hex.split('').map(char => char + char).join('');
+            }
+            const r = parseInt(hex.substring(0, 2), 16);
+            const g = parseInt(hex.substring(2, 4), 16);
+            const b = parseInt(hex.substring(4, 6), 16);
+            return { r, g, b };
+        }
+
+        // RGB to BGR (Visual Basic format: &HBBGGRR& with leading zeros omitted)
+        function rgbToBgr(r, g, b) {
+            const rr = r.toString(16).padStart(2, '0').toUpperCase();
+            const gg = g.toString(16).padStart(2, '0').toUpperCase();
+            const bb = b.toString(16).padStart(2, '0').toUpperCase();
+            const bgrHex = `${bb}${gg}${rr}`.replace(/^0+/, '') || '0';
+            return `&H${bgrHex}&`;
+        }
+
+        // BGR to RGB
+        function bgrToRgb(bgr) {
+            // Remove &H prefix and & suffix
+            bgr = bgr.replace(/&H|&/gi, '');
+            if (bgr.length === 0) return null;
+
+            // Pad to 6 digits
+            bgr = bgr.padStart(6, '0');
+
+            const b = parseInt(bgr.substring(0, 2), 16);
+            const g = parseInt(bgr.substring(2, 4), 16);
+            const r = parseInt(bgr.substring(4, 6), 16);
+            return { r, g, b };
+        }
+
+        // Update preview color
+        function updatePreview(r, g, b) {
+            if (isNaN(r) || isNaN(g) || isNaN(b)) return;
+            preview.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
+        }
+
+        // RGB input handler
+        rgbInput.addEventListener('input', function() {
+            const parts = this.value.split(',').map(s => parseInt(s.trim()));
+            if (parts.length === 3 && parts.every(n => n >= 0 && n <= 255 && !isNaN(n))) {
+                const [r, g, b] = parts;
+                hexInput.value = rgbToHex(r, g, b);
+                bgrInput.value = rgbToBgr(r, g, b);
+                updatePreview(r, g, b);
+            }
+        });
+
+        // HEX input handler
+        hexInput.addEventListener('input', function() {
+            let hex = this.value.trim();
+            if (/^#?[0-9A-Fa-f]{6}$/.test(hex) || /^#?[0-9A-Fa-f]{3}$/.test(hex)) {
+                const { r, g, b } = hexToRgb(hex);
+                rgbInput.value = `${r}, ${g}, ${b}`;
+                bgrInput.value = rgbToBgr(r, g, b);
+                updatePreview(r, g, b);
+            }
+        });
+
+        // BGR input handler
+        bgrInput.addEventListener('input', function() {
+            const result = bgrToRgb(this.value);
+            if (result) {
+                const { r, g, b } = result;
+                rgbInput.value = `${r}, ${g}, ${b}`;
+                hexInput.value = rgbToHex(r, g, b);
+                updatePreview(r, g, b);
+            }
+        });
+
+        // Set initial values
+        rgbInput.value = '255, 0, 0';
+        hexInput.value = '#FF0000';
+        bgrInput.value = '&HFF&';
+        preview.style.backgroundColor = 'rgb(255, 0, 0)';
+    </script>
+</body>
+</html>
